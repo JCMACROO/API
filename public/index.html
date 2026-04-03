@@ -1,63 +1,207 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>REST API Project</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
     <style>
-        .actions-cell { display: flex; gap: 0.5rem; }
-        footer { margin-top: 2rem; padding: 1rem 0; border-top: 1px solid #ccc; }
+        :root {
+            --get:    #3b82f6;
+            --post:   #22c55e;
+            --put:    #ca8a04;
+            --delete: #ef4444;
+            --get-bg:    #eff6ff;
+            --post-bg:   #f0fdf4;
+            --put-bg:    #fefce8;
+            --delete-bg: #fef2f2;
+        }
+
+        /* ── Notificación flotante ── */
+        #notification {
+            display: none;
+            position: fixed;
+            top: 1.25rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            padding: 0.65rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+            transition: opacity 0.3s;
+            white-space: nowrap;
+        }
+        #notification.success { background: var(--post);   color: #fff; }
+        #notification.error   { background: var(--delete); color: #fff; }
+        #notification.info    { background: var(--get);    color: #fff; }
+
+        /* ── Tabs de tabla ── */
+        #table-tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        .tab-btn {
+            padding: 0.5rem 1.25rem;
+            border: 2px solid #d1d5db;
+            border-radius: 0.5rem;
+            background: #f9fafb;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #374151;
+            transition: border-color 0.2s, background 0.2s, color 0.2s;
+            /* reset pico */
+            margin: 0;
+            box-shadow: none;
+        }
+        .tab-btn:hover { border-color: var(--get); background: var(--get-bg); color: var(--get); }
+        .tab-btn.active {
+            border-color: var(--get);
+            background: var(--get);
+            color: #fff;
+        }
+
+        /* ── Badges de método HTTP ── */
+        .badge {
+            display: inline-block;
+            padding: 0.15rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            font-family: monospace;
+            letter-spacing: 0.03em;
+            vertical-align: middle;
+        }
+        .badge-get    { background: var(--get-bg);    color: var(--get);    border: 1px solid var(--get); }
+        .badge-post   { background: var(--post-bg);   color: var(--post);   border: 1px solid var(--post); }
+        .badge-put    { background: var(--put-bg);    color: var(--put);    border: 1px solid var(--put); }
+        .badge-delete { background: var(--delete-bg); color: var(--delete); border: 1px solid var(--delete); }
+
+        /* ── Tabla de datos ── */
+        #data-list table { width: 100%; border-collapse: collapse; }
+        #data-list th { font-size: 0.78rem; letter-spacing: 0.05em; color: #6b7280; }
+        #data-list tr:hover td { background: #f9fafb; }
+        td.id-cell { font-family: monospace; font-weight: 700; color: #9ca3af; }
+
+        /* ── Botones de acciones en tabla ── */
+        .actions-cell { display: flex; gap: 0.35rem; }
+        button.btn-edit, button.btn-delete {
+            padding: 0.25rem 0.6rem !important;
+            font-size: 0.78rem !important;
+            font-weight: 600;
+            border-radius: 0.3rem !important;
+            cursor: pointer;
+            margin: 0 !important;
+            box-shadow: none !important;
+            transition: background 0.15s, color 0.15s !important;
+        }
+        button.btn-edit {
+            border: 1px solid #a16207 !important;
+            background: #eab308 !important;
+            color: #3d2000 !important;
+        }
+        button.btn-edit:hover { opacity: 0.82; }
+        button.btn-delete {
+            border: 1px solid var(--delete) !important;
+            background: var(--delete) !important;
+            color: #fff !important;
+        }
+        button.btn-delete:hover { opacity: 0.82; }
+
+        /* ── Confirmación inline de delete ── */
+        .delete-confirm { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; }
+        .delete-confirm span { color: var(--delete); font-weight: 700; }
+        button.btn-confirm-yes, button.btn-confirm-no {
+            padding: 0.2rem 0.5rem !important;
+            font-size: 0.75rem !important;
+            border-radius: 0.25rem !important;
+            cursor: pointer;
+            margin: 0 !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+        button.btn-confirm-yes { background: var(--delete) !important; color: #fff !important; }
+        button.btn-confirm-no  { background: #e5e7eb !important; color: #374151 !important; }
+
+        /* ── Encabezado de sección CRUD ── */
+        #crud-section h3 { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+
+        /* ── Formulario ── */
+        #form-container { border-left: 4px solid #d1d5db; transition: border-color 0.2s; }
+        #form-container.mode-post { border-left-color: var(--post); }
+        #form-container.mode-put  { border-left-color: var(--put); }
+        #form-container header { display: flex; align-items: center; gap: 0.5rem; }
+
+        button#submit-btn { transition: background 0.2s, border-color 0.2s !important; }
+        button#submit-btn.post { background: var(--post) !important; border-color: var(--post) !important; color: #fff !important; }
+        button#submit-btn.put  { background: #eab308     !important; border-color: #a16207     !important; color: #3d2000 !important; }
+
+        /* ── Footer ── */
+        footer { margin-top: 2rem; padding: 1rem 0; border-top: 1px solid #e5e7eb; }
+        .method-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+        .method-pills .badge { font-size: 0.8rem; padding: 0.25rem 0.65rem; }
+
+        /* ── Error message ── */
+        .error-msg { color: var(--delete); font-weight: 600; }
     </style>
 </head>
 <body>
+    <div id="notification"></div>
+
     <main class="container">
         <hgroup>
             <h1>REST API CRUD Showcase</h1>
-            <h2>Consume 4 tables: Users, Categories, Priorities, Tasks</h2>
+            <h2>Consume 4 tablas: Users, Categories, Priorities, Tasks</h2>
         </hgroup>
 
         <section>
-            <div class="grid">
-                <div>
-                    <label for="table-select">1. Select Table to Manage:</label>
-                    <select id="table-select">
-                        <option value="users">Users (ID, Name, Email)</option>
-                        <option value="categories">Categories (ID, Name)</option>
-                        <option value="priorities">Priorities (ID, Level)</option>
-                        <option value="tasks">Tasks (ID, Title, Desc, IDs...)</option>
-                    </select>
-                </div>
+            <label>1. Selecciona la tabla a gestionar:</label>
+            <div id="table-tabs">
+                <!-- Tabs generados por JS -->
             </div>
         </section>
 
         <section id="crud-section">
-            <h3 id="current-table-title">Table: Users</h3>
+            <h3>
+                <span class="badge badge-get">GET</span>
+                <span id="current-table-title">Users</span>
+            </h3>
             <div id="data-list" style="overflow-x: auto;">
-                <!-- Data will be loaded here -->
-                <p aria-busy="true">Loading data from API...</p>
+                <p aria-busy="true">Cargando datos de la API...</p>
             </div>
-            
+
             <hr>
-            
-            <article id="form-container">
-                <header><strong id="form-title">Create New Entry</strong></header>
+
+            <article id="form-container" class="mode-post">
+                <header>
+                    <span class="badge badge-post" id="method-badge">POST</span>
+                    <strong id="form-title">Crear nuevo registro</strong>
+                </header>
                 <form id="crud-form">
-                    <div id="form-fields">
-                        <!-- Fields will be dynamically generated -->
-                    </div>
+                    <div id="form-fields"></div>
                     <div class="grid">
-                        <button type="submit" id="submit-btn">Save (POST / PUT)</button>
-                        <button type="button" class="secondary" onclick="resetForm()">Cancel / Reset</button>
+                        <button type="submit" id="submit-btn" class="post">Guardar — POST</button>
+                        <button type="button" class="secondary" onclick="resetForm()">Cancelar / Reset</button>
                     </div>
                 </form>
             </article>
         </section>
 
         <footer>
-            <p><strong>Operations demonstrated:</strong> GET (Read all/one), POST (Create), PUT (Update), DELETE (Delete).</p>
+            <p><strong>Métodos HTTP utilizados en este proyecto:</strong></p>
+            <div class="method-pills">
+                <span class="badge badge-get">GET — Leer todos / uno</span>
+                <span class="badge badge-post">POST — Crear</span>
+                <span class="badge badge-put">PUT — Actualizar</span>
+                <span class="badge badge-delete">DELETE — Eliminar</span>
+            </div>
         </footer>
     </main>
+
     <script src="app.js"></script>
 </body>
 </html>
