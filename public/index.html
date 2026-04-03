@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REST API Project</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        .actions-cell { display: flex; gap: 0.5rem; }
+        footer { margin-top: 2rem; padding: 1rem 0; border-top: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <hgroup>
+            <h1>REST API CRUD Showcase</h1>
+            <h2>Consume 4 tables: Users, Categories, Priorities, Tasks</h2>
+        </hgroup>
+
+        <section>
+            <div class="grid">
+                <div>
+                    <label for="table-select">1. Select Table to Manage:</label>
+                    <select id="table-select">
+                        <option value="users">Users (ID, Name, Email)</option>
+                        <option value="categories">Categories (ID, Name)</option>
+                        <option value="priorities">Priorities (ID, Level)</option>
+                        <option value="tasks">Tasks (ID, Title, Desc, IDs...)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section id="crud-section">
+            <h3 id="current-table-title">Table: Users</h3>
+            <div id="data-list" style="overflow-x: auto;">
+                <!-- Data will be loaded here -->
+                <p aria-busy="true">Loading data from API...</p>
+            </div>
+            
+            <hr>
+            
+            <article id="form-container">
+                <header><strong id="form-title">Create New Entry</strong></header>
+                <form id="crud-form">
+                    <div id="form-fields">
+                        <!-- Fields will be dynamically generated -->
+                    </div>
+                    <div class="grid">
+                        <button type="submit" id="submit-btn">Save (POST / PUT)</button>
+                        <button type="button" class="secondary" onclick="resetForm()">Cancel / Reset</button>
+                    </div>
+                </form>
+            </article>
+        </section>
+
+        <footer>
+            <p><strong>Operations demonstrated:</strong> GET (Read all/one), POST (Create), PUT (Update), DELETE (Delete).</p>
+        </footer>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>
