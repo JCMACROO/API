@@ -54,3 +54,4 @@ El proyecto inicializa automáticamente 4 tablas:
 ---
 *Nota: Si necesitas reiniciar el proyecto desde cero borrando todos los datos, usa:*
 `docker-compose down -v && docker-compose up -d`
+# API
